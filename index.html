@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISSION: TASKS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F5F3EE;
+    --surface: #FFFFFF;
+    --surface-2: #EDE9DF;
+    --ink: #1B3358;
+    --ink-dim: #5A6B85;
+    --accent: #FF6B35;
+    --accent-ink: #FFFFFF;
+    --border: #D8D2C4;
+    --led-complete: #2D6A4F;
+    --led-complete-glow: rgba(45,106,79,0.35);
+    --led-pending: #C97A00;
+    --led-pending-glow: rgba(201,122,0,0.35);
+    --led-incomplete: #C1272D;
+    --led-incomplete-glow: rgba(193,39,45,0.35);
+    --shadow: 0 1px 2px rgba(27,51,88,0.06), 0 8px 24px rgba(27,51,88,0.06);
+  }
+
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 8%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 40%),
+      var(--bg);
+    color: var(--ink);
+    font-family:'Inter', sans-serif;
+    transition: background .3s ease, color .3s ease;
+    padding: 32px 20px 80px;
+  }
+  .wrap{ max-width: 760px; margin: 0 auto; }
+
+  /* HEADER */
+  header{
+    display:flex; align-items:flex-start; justify-content:space-between;
+    padding-bottom: 20px; margin-bottom: 28px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .brand-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: .18em; color: var(--accent);
+    font-weight: 700; margin: 0 0 6px;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 34px; font-weight:700; margin:0; letter-spacing:-0.01em;
+  }
+  .clock{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--ink-dim); margin-top:6px;
+  }
+  .clock span{ color: var(--ink); font-weight:600; }
+
+
+
+  /* ADD PANEL */
+  .panel{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 28px;
+  }
+  .panel-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing:.16em; color: var(--ink-dim);
+    font-weight:700; margin: 0 0 14px;
+  }
+  .add-row{
+    display:grid;
+    grid-template-columns: 1fr 130px auto;
+    gap: 10px;
+  }
+  @media (max-width: 560px){
+    .add-row{ grid-template-columns: 1fr; }
+  }
+  input[type="text"], input[type="time"]{
+    font-family:'Inter', sans-serif;
+    font-size: 14px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    outline: none;
+    width: 100%;
+  }
+  input[type="text"]:focus, input[type="time"]:focus{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .launch-btn{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size: 13px; letter-spacing:.04em;
+    background: var(--accent); color: var(--accent-ink);
+    border:none; border-radius: 8px; padding: 12px 20px;
+    cursor:pointer; white-space:nowrap;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  .launch-btn:hover{ filter: brightness(1.08); transform: translateY(-1px); }
+  .launch-btn:active{ transform: translateY(0); }
+
+  /* FILTER TABS */
+  .tabs{
+    display:flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .tab{
+    font-family:'JetBrains Mono', monospace; font-size: 11px; letter-spacing:.08em;
+    font-weight: 700; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink-dim); cursor:pointer;
+  }
+  .tab.active{ background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* TASK LIST */
+  .empty{
+    text-align:center; padding: 60px 20px; color: var(--ink-dim);
+    border: 1px dashed var(--border); border-radius: 14px;
+  }
+  .empty-title{ font-family:'Space Grotesk', sans-serif; font-size: 18px; color: var(--ink); margin-bottom:6px; font-weight:600; }
+
+  .task{
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .task::before{
+    content:'';
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+    background: var(--task-color, var(--border));
+  }
+  .task-info{ min-width:0; }
+  .task-name{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 16px; font-weight: 600; margin: 0 0 4px;
+    word-break: break-word;
+  }
+  .task-name.done{ text-decoration: line-through; color: var(--ink-dim); }
+  .task-meta{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink-dim); display:flex; align-items:center; gap:8px;
+  }
+  .status-pill{
+    font-size: 10px; letter-spacing:.08em; font-weight:700; padding: 2px 8px;
+    border-radius: 999px; text-transform: uppercase;
+  }
+
+  .task-controls{
+    display:flex; flex-direction: column; align-items:flex-end; gap:10px;
+  }
+  .led-row{ display:flex; gap:6px; }
+  .led-btn{
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: box-shadow .15s ease, transform .1s ease, background .15s ease;
+    position: relative;
+  }
+  .led-btn:active{ transform: scale(0.92); }
+  .led-btn svg{ width:16px; height:16px; opacity:.55; }
+  .led-btn.complete.active{ background: var(--led-complete); box-shadow: 0 0 0 4px var(--led-complete-glow); }
+  .led-btn.pending.active{ background: var(--led-pending); box-shadow: 0 0 0 4px var(--led-pending-glow); }
+  .led-btn.incomplete.active{ background: var(--led-incomplete); box-shadow: 0 0 0 4px var(--led-incomplete-glow); }
+  .led-btn.active svg{ opacity:1; stroke: #fff; }
+
+  .delete-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing:.1em; font-weight:700;
+    color: var(--ink-dim); background:none; border:none; cursor:pointer;
+    padding: 4px 2px;
+  }
+  .delete-btn:hover{ color: var(--led-incomplete); }
+
+  footer{
+    text-align:center; margin-top: 40px;
+    font-family:'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--ink-dim); letter-spacing:.08em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="brand-eyebrow">GROUND CONTROL / TASK QUEUE</p>
+      <h1>Task Control</h1>
+      <p class="clock">T-STATUS &nbsp;<span id="clockTime">--:--:--</span></p>
+    </div>
+
+  </header>
+
+  <div id="syncBanner" style="display:none; margin-bottom:16px; padding:10px 14px; border-radius:8px; background: var(--led-pending); color: #1a1200; font-family:'JetBrains Mono', monospace; font-size:12px; font-weight:600;">
+    ⚠ Autosave is temporarily unavailable — your tasks still work, but may not persist if you close this tab. Retrying automatically.
+  </div>
+
+  <div class="panel">
+    <p class="panel-title">ADD TO QUEUE</p>
+    <div class="add-row">
+      <input type="text" id="taskInput" placeholder="Task name, e.g. Review flight plan" maxlength="120">
+      <input type="time" id="timeInput">
+      <button class="launch-btn" id="addBtn">+ ADD TASK</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-filter="all">ALL</button>
+    <button class="tab" data-filter="pending">PENDING</button>
+    <button class="tab" data-filter="incomplete">INCOMPLETE</button>
+    <button class="tab" data-filter="complete">COMPLETED</button>
+  </div>
+
+  <div id="taskList"></div>
+
+  <footer>NO TASK LEFT BEHIND</footer>
+</div>
+
+<script>
+let tasks = [];
+let currentFilter = 'all';
+const STORAGE_KEY = 'tasks';
+
+function uid(){ return 't' + Date.now() + Math.random().toString(16).slice(2,7); }
+
+function formatTime(t){
+  if(!t) return 'No time set';
+  const [h, m] = t.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2,'0')}:${String(m).padStart(2,'0')} ${period}`;
+}
+
+let saveOk = true;
+
+function setSyncBanner(ok){
+  saveOk = ok;
+  const el = document.getElementById('syncBanner');
+  if(!el) return;
+  el.style.display = ok ? 'none' : 'block';
+}
+
+async function withRetry(fn, attempts = 3, delay = 400){
+  let lastErr;
+  for(let i = 0; i < attempts; i++){
+    try{
+      return await fn();
+    }catch(e){
+      lastErr = e;
+      if(i < attempts - 1) await new Promise(r => setTimeout(r, delay * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+async function loadTasks(){
+  try{
+    const result = await withRetry(() => window.storage.get(STORAGE_KEY, false));
+    tasks = result ? JSON.parse(result.value) : [];
+    setSyncBanner(true);
+  }catch(e){
+    tasks = [];
+    // Key may simply not exist yet on first run — that's fine, not an error state.
+  }
+  render();
+}
+
+async function saveTasks(){
+  try{
+    await withRetry(() => window.storage.set(STORAGE_KEY, JSON.stringify(tasks), false));
+    setSyncBanner(true);
+  }catch(e){
+    console.error('Could not save tasks after retries', e);
+    setSyncBanner(false);
+  }
+}
+
+function addTask(){
+  const nameEl = document.getElementById('taskInput');
+  const timeEl = document.getElementById('timeInput');
+  const name = nameEl.value.trim();
+  if(!name){ nameEl.focus(); return; }
+  tasks.unshift({
+    id: uid(),
+    name,
+    time: timeEl.value,
+    status: 'pending',
+    createdAt: Date.now()
+  });
+  nameEl.value = '';
+  timeEl.value = '';
+  saveTasks();
+  render();
+  nameEl.focus();
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  render();
+}
+
+function setStatus(id, status){
+  const task = tasks.find(t => t.id === id);
+  if(task) task.status = status;
+  saveTasks();
+  render();
+}
+
+const icons = {
+  pending: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  incomplete: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  complete: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5L20 7"/></svg>'
+};
+
+function render(){
+  const list = document.getElementById('taskList');
+  const filtered = currentFilter === 'all' ? tasks : tasks.filter(t => t.status === currentFilter);
+
+  if(filtered.length === 0){
+    list.innerHTML = `<div class="empty">
+      <div class="empty-title">Queue is clear</div>
+      <div>${tasks.length === 0 ? 'Add your first task above to begin the mission.' : 'No tasks match this filter.'}</div>
+    </div>`;
+    return;
+  }
+
+  const colorMap = { complete: 'var(--led-complete)', pending: 'var(--led-pending)', incomplete: 'var(--led-incomplete)' };
+
+  list.innerHTML = filtered.map(t => `
+    <div class="task" style="--task-color:${colorMap[t.status]}">
+      <div class="task-info">
+        <p class="task-name ${t.status === 'complete' ? 'done' : ''}">${escapeHtml(t.name)}</p>
+        <div class="task-meta">
+          <span>&#9200; ${formatTime(t.time)}</span>
+          <span class="status-pill" style="background:${colorMap[t.status]}22; color:${colorMap[t.status]}">${t.status}</span>
+        </div>
+      </div>
+      <div class="task-controls">
+        <button class="delete-btn" onclick="deleteTask('${t.id}')">DELETE</button>
+        <div class="led-row">
+          <button class="led-btn pending ${t.status==='pending'?'active':''}" title="Mark pending" onclick="setStatus('${t.id}','pending')">${icons.pending}</button>
+          <button class="led-btn incomplete ${t.status==='incomplete'?'active':''}" title="Mark incomplete" onclick="setStatus('${t.id}','incomplete')">${icons.incomplete}</button>
+          <button class="led-btn complete ${t.status==='complete'?'active':''}" title="Mark completed" onclick="setStatus('${t.id}','complete')">${icons.complete}</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+
+
+// Filters
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = btn.dataset.filter;
+  render();
+});
+
+// Add task events
+document.getElementById('addBtn').addEventListener('click', addTask);
+document.getElementById('taskInput').addEventListener('keydown', (e) => { if(e.key === 'Enter') addTask(); });
+
+// Live clock
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString();
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+// Init
+loadTasks();
+</script>
+</body>
+</html>
